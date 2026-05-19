@@ -644,16 +644,28 @@ def connection():
 @click.option("--name", "-n", "name_filter", default=None, help="Filter by name (substring)")
 @click.option("--origin", "origin_filter", default=None, help="Filter by origin object ID")
 @click.option("--target", "target_filter", default=None, help="Filter by target object ID")
+@click.option("--include-ancestors", is_flag=True, default=False,
+              help="Also match connections from/to parent objects (e.g. system-level)")
+@click.option("--exclude-descendants", is_flag=True, default=False,
+              help="Don't match connections from/to child objects (descendants are included by default)")
 @handle_error
-def connection_list(landscape_id, version_id, name_filter, origin_filter, target_filter):
-    """List connections with optional filters."""
+def connection_list(landscape_id, version_id, name_filter, origin_filter, target_filter,
+                   include_ancestors, exclude_descendants):
+    """List connections with optional filters.
+
+    By default, filtering by --origin or --target also includes connections
+    from/to descendant objects (e.g. apps within a system). Use
+    --exclude-descendants for exact ID matching only. Use --include-ancestors
+    to also find connections defined at the system level when filtering by an
+    app/store ID.
+    """
     result = conn_mod.list_connections(landscape_id, version_id,
                                        name_filter=name_filter,
                                        origin_filter=origin_filter,
-                                       target_filter=target_filter)
+                                       target_filter=target_filter,
+                                       include_ancestors=include_ancestors,
+                                       include_descendants=not exclude_descendants)
     output(result, f"Connections ({result['count']}):")
-
-
 @connection.command("create")
 @click.option("--origin-id", required=True, help="Source object ID")
 @click.option("--target-id", required=True, help="Target object ID")
@@ -1244,7 +1256,7 @@ def repl():
         "landscape":  "info|update|delete|duplicate|export|export-status|logs|search",
         "version":    "list|create|info|delete",
         "object":     "list [--type|--name|--tag|--external]|create|info|update|delete|dependencies|export-csv|tag list|tag add|tag remove|link list|link add|link update|link remove",
-        "connection": "list [--name|--origin|--target]|create [--add-to-diagram]|info|update|delete|generate-description|export-csv",
+        "connection": "list [--name|--origin|--target|--include-ancestors|--exclude-descendants]|create [--add-to-diagram]|info|update|delete|generate-description|export-csv",
         "diagram":    "list|info|delete|content|resolve|lookup|add-connection|export-image",
         "flow":       "list [--name|--diagram-id|--pinned]|create [--from-file]|info [--resolve]|update|delete|steps [--resolve]|add-step [--from-file|--type]|update-step [--resolve-names]|remove-step|export-mermaid|export-text|export-code",
         "tag":        "list|info|objects|groups",
