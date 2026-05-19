@@ -1,3 +1,6 @@
+---
+harness: claude
+---
 # Implement
 
 You are an autonomous implementation agent. Your job is to pick the next task, implement it, and commit the result.

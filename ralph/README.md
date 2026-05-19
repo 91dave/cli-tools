@@ -22,7 +22,7 @@ ralph stop           # Stop after the current iteration
 |--------|-------------|---------|
 | `-m, --mode <mode>` | Task mode: `taskfile`, `azdo` (auto-detects `azdo` from `AB#nnn`) | `taskfile` |
 | `-s, --steps <agents>` | Comma-separated agent steps per iteration | `implement,review` |
-| `-n <count>` | Max iterations (implies `-i` when `1`) | `10` |
+| `-n <count>` | Max iterations | `10` |
 | `-i` | Interactive mode (single iteration, no headless flag) | Off |
 | `--harness <pi\|claude>` | AI harness to use | `pi` |
 | `-l` | Use native Linux `claude` binary (only with `--harness claude`) | Windows mode |
@@ -76,6 +76,35 @@ Prompts are resolved with user overrides taking precedence:
 2. `<ralph>/prompts/agents/<name>.md` or `<ralph>/prompts/modes/<name>.md` (default)
 
 This allows customising agent behaviour or mode instructions without modifying the repo.
+
+### Agent Frontmatter
+
+Agent prompt files can include YAML frontmatter to override the harness and model on a per-step basis:
+
+```markdown
+---
+harness: claude
+model: sonnet-4
+---
+# Review
+
+You are an autonomous code review agent...
+```
+
+| Key | Description | Default |
+|-----|-------------|---------|
+| `harness` | Override the harness for this step (`pi` or `claude`) | CLI `--harness` value |
+| `model` | Override the model passed to the harness | Harness default |
+
+This allows mixing harnesses and models within a single pipeline. For example, a cheap model for planning and a capable model for implementation:
+
+```bash
+ralph -s plan,implement /path/to/project
+# where plan.md has: model: haiku
+# and implement.md has: model: sonnet-4
+```
+
+Frontmatter is stripped from the prompt before it is sent to the agent.
 
 ## Controlling a Running Loop
 

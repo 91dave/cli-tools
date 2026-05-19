@@ -58,13 +58,15 @@ _ralph_pi_progress_filter() {
 }
 
 # Run a prompt through pi-coding-agent.
-# Args: $1 = prompt text, $2 = tmpfile for raw output, $3 = epoch start time
+# Args: $1 = prompt text, $2 = tmpfile for raw output, $3 = epoch start time,
+#       $4 = step name, $5 = model override (optional)
 # Returns: sets RALPH_RESULT_TEXT with the agent's final text output
 _ralph_run_pi() {
     local prompt="$1"
     local tmpfile="$2"
     local iter_start="$3"
     local step_name="${4:-}"
+    local model="${5:-}"
 
     # Extract @file references from prompt into separate args
     # (pi requires @files as separate CLI arguments, not inline in prompt text)
@@ -77,10 +79,18 @@ _ralph_run_pi() {
     pi_prompt="${pi_prompt#"${pi_prompt%%[![:space:]]*}"}"  # trim leading whitespace
 
     if [[ "$RALPH_INTERACTIVE" == true ]]; then
-        pi "${pi_file_args[@]}" "$pi_prompt"
+        local pi_interactive_args=("${pi_file_args[@]}")
+        if [[ -n "$model" ]]; then
+            pi_interactive_args+=("--model" "$model")
+        fi
+        pi "${pi_interactive_args[@]}" "$pi_prompt"
         RALPH_RESULT_TEXT=""
     else
-        pi --mode json --no-session \
+        local pi_args=(--mode json --no-session)
+        if [[ -n "$model" ]]; then
+            pi_args+=("--model" "$model")
+        fi
+        pi "${pi_args[@]}" \
             "${pi_file_args[@]}" \
             -p "$pi_prompt" 2>&1 | tee "$tmpfile" | grep --line-buffered '^{' | _ralph_pi_progress_filter "$RALPH_VERBOSE" "$iter_start" "$step_name" || true
 

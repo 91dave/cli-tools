@@ -58,13 +58,15 @@ _ralph_claude_progress_filter() {
 }
 
 # Run a prompt through Claude Code.
-# Args: $1 = prompt text, $2 = tmpfile for raw output, $3 = epoch start time, $4 = step name
+# Args: $1 = prompt text, $2 = tmpfile for raw output, $3 = epoch start time,
+#       $4 = step name, $5 = model override (optional)
 # Returns: sets RALPH_RESULT_TEXT with the agent's final text output
 _ralph_run_claude() {
     local prompt="$1"
     local tmpfile="$2"
     local iter_start="$3"
     local step_name="${4:-}"
+    local model="${5:-}"
 
     local claude_bin
     local prompt_file
@@ -81,16 +83,21 @@ _ralph_run_claude() {
     printf '%s' "$prompt" > "$prompt_file"
 
     if [[ "$RALPH_INTERACTIVE" == true ]]; then
-        $claude_bin --permission-mode auto \
-            --allowedTools "Bash(git commit:*)" \
+        local claude_interactive_args=(--permission-mode auto --allowedTools "Bash(git commit:*)")
+        if [[ -n "$model" ]]; then
+            claude_interactive_args+=("--model" "$model")
+        fi
+        $claude_bin "${claude_interactive_args[@]}" \
             < "$prompt_file"
         rm -f "$prompt_file"
         RALPH_RESULT_TEXT=""
     else
-        $claude_bin --permission-mode auto \
-            --allowedTools "Bash(git commit:*)" \
-            --output-format stream-json --verbose \
-            -p < "$prompt_file" 2>&1 | tee "$tmpfile" | _ralph_claude_progress_filter "$RALPH_VERBOSE" "$iter_start" "$step_name"
+        local claude_args=(--permission-mode auto --allowedTools "Bash(git commit:*)" --output-format stream-json --verbose)
+        if [[ -n "$model" ]]; then
+            claude_args+=("--model" "$model")
+        fi
+        $claude_bin "${claude_args[@]}" \
+            -p < "$prompt_file" 2>&1 | tee "$tmpfile" | _ralph_claude_progress_filter "$RALPH_VERBOSE" "$iter_start" "$step_name" || true
 
         rm -f "$prompt_file"
 

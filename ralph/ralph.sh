@@ -63,7 +63,7 @@ Target:
 Options:
   -m, --mode <mode>        Task mode: taskfile, azdo (default: taskfile, auto-detects azdo from AB#nnn)
   -s, --steps <agents>     Comma-separated agent steps per iteration (default: implement,review)
-  -n <count>               Max iterations (default: 10, implies -i when 1)
+  -n <count>               Max iterations (default: 10)
   -i                       Interactive mode (single iteration, no headless flag)
   --harness <pi|claude>    AI harness to use (default: pi)
   -l                       Use native Linux claude binary (only with --harness claude)
@@ -136,12 +136,14 @@ HELP
     esac
 done
 
-# -n 1 implies interactive; -i implies single iteration
-if [[ "$RALPH_ITERATIONS" -eq 1 ]]; then
-    RALPH_INTERACTIVE=true
-fi
+# -i implies single iteration
 if [[ "$RALPH_INTERACTIVE" == true ]]; then
     RALPH_ITERATIONS=1
+    if [[ ${#RALPH_STEPS[@]} -gt 1 ]]; then
+        echo "ERROR: Interactive mode (-i) is not compatible with multi-step pipelines." >&2
+        echo "       Use a single step (e.g. -s implement) or run without -i." >&2
+        exit 1
+    fi
 fi
 
 # Export for harness adapters

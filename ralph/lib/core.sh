@@ -2,6 +2,64 @@
 # core.sh — Core loop and prompt logic for ralph
 # Sourced by ralph.sh — not executable standalone.
 
+# Parse YAML frontmatter from a markdown file.
+# Args: $1 = file path
+# Sets associative array RALPH_FRONTMATTER with key-value pairs.
+# Returns 0 if frontmatter was found, 1 otherwise.
+declare -gA RALPH_FRONTMATTER
+_ralph_parse_frontmatter() {
+    local file="$1"
+    RALPH_FRONTMATTER=()
+
+    # Check if file starts with ---
+    local first_line
+    first_line=$(head -1 "$file")
+    if [[ "$first_line" != "---" ]]; then
+        return 1
+    fi
+
+    # Extract frontmatter block (between first and second ---)
+    local in_frontmatter=false
+    local line_num=0
+    while IFS= read -r line; do
+        line_num=$((line_num + 1))
+        if [[ $line_num -eq 1 ]]; then
+            in_frontmatter=true
+            continue
+        fi
+        if [[ "$in_frontmatter" == true && "$line" == "---" ]]; then
+            break
+        fi
+        if [[ "$in_frontmatter" == true && "$line" =~ ^([a-zA-Z_][a-zA-Z0-9_-]*):[[:space:]]*(.*) ]]; then
+            local key="${BASH_REMATCH[1]}"
+            local value="${BASH_REMATCH[2]}"
+            # Trim quotes if present
+            value="${value#\"}"
+            value="${value%\"}"
+            value="${value#\'}"
+            value="${value%\'}"
+            RALPH_FRONTMATTER["$key"]="$value"
+        fi
+    done < "$file"
+
+    [[ ${#RALPH_FRONTMATTER[@]} -gt 0 ]]
+}
+
+# Strip YAML frontmatter from file content.
+# Args: $1 = file path
+# Prints file content without frontmatter.
+_ralph_strip_frontmatter() {
+    local file="$1"
+    local first_line
+    first_line=$(head -1 "$file")
+    if [[ "$first_line" != "---" ]]; then
+        cat "$file"
+        return
+    fi
+    # Skip everything up to and including the second ---
+    awk 'BEGIN{c=0} /^---$/{c++; if(c==2){found=1; next}} found{print}' "$file"
+}
+
 # Resolve a prompt file: user override (~/.ralph/<type>/<name>.md) or default.
 # Args: $1 = type (agents|modes), $2 = name
 # Prints the resolved file path, or empty string if not found.
@@ -44,7 +102,7 @@ _ralph_compose_prompt() {
     fi
 
     local prompt
-    prompt="$(cat "$agent_file")"$'\n\n'"$(cat "$mode_file")"
+    prompt="$(_ralph_strip_frontmatter "$agent_file")"$'\n\n'"$(cat "$mode_file")"
 
     # Substitute named placeholders
     prompt="${prompt//\{\{agent\}\}/$agent_name}"
@@ -115,17 +173,6 @@ _ralph_run_loop() {
     tmpfile=$(mktemp)
     trap "rm -f '$tmpfile' .ralph-pause .ralph-stop .ralph-step-context" RETURN
 
-    # Select harness run function
-    local run_fn
-    case "$RALPH_HARNESS" in
-        pi)    run_fn="_ralph_run_pi" ;;
-        claude) run_fn="_ralph_run_claude" ;;
-        *)
-            echo "ERROR: Unknown harness: $RALPH_HARNESS" >&2
-            return 1
-            ;;
-    esac
-
     for ((i = 1; i <= RALPH_ITERATIONS; i++)); do
         # Check for signal files between iterations
         if [[ -f .ralph-stop ]]; then
@@ -161,9 +208,47 @@ _ralph_run_loop() {
                 is_final_step=true
             fi
 
-            if [[ $step_count -gt 1 ]]; then
-                echo "[$(date '+%Y-%m-%d %H:%M:%S')]   Step: $step"
+            # Resolve per-step harness and model from agent frontmatter
+            local step_harness="$RALPH_HARNESS"
+            local step_model=""
+            local agent_file
+            agent_file=$(_ralph_resolve_prompt "agents" "$step")
+            if [[ -n "$agent_file" ]] && _ralph_parse_frontmatter "$agent_file"; then
+                if [[ -n "${RALPH_FRONTMATTER[harness]:-}" ]]; then
+                    step_harness="${RALPH_FRONTMATTER[harness]}"
+                fi
+                if [[ -n "${RALPH_FRONTMATTER[model]:-}" ]]; then
+                    step_model="${RALPH_FRONTMATTER[model]}"
+                fi
             fi
+
+            # Log step with harness/model info
+            if [[ $step_count -gt 1 ]]; then
+                local step_info="$step [$step_harness"
+                if [[ -n "$step_model" ]]; then
+                    step_info+=", $step_model"
+                fi
+                step_info+="]"
+                echo "[$(date '+%Y-%m-%d %H:%M:%S')]   Step: $step_info"
+            else
+                local step_info="[$step_harness"
+                if [[ -n "$step_model" ]]; then
+                    step_info+=", $step_model"
+                fi
+                step_info+="]"
+                echo "[$(date '+%Y-%m-%d %H:%M:%S')]   $step_info"
+            fi
+
+            # Select harness run function for this step
+            local run_fn
+            case "$step_harness" in
+                pi)    run_fn="_ralph_run_pi" ;;
+                claude) run_fn="_ralph_run_claude" ;;
+                *)
+                    echo "ERROR: Unknown harness: $step_harness" >&2
+                    return 1
+                    ;;
+            esac
 
             local prompt
             if ! prompt=$(_ralph_compose_prompt "$step" "$RALPH_MODE" "$RALPH_TARGET" "$is_final_step"); then
@@ -175,7 +260,13 @@ _ralph_run_loop() {
             iter_start=$(date +%s)
 
             RALPH_RESULT_TEXT=""
-            $run_fn "$prompt" "$tmpfile" "$iter_start" "$step"
+            $run_fn "$prompt" "$tmpfile" "$iter_start" "$step" "$step_model"
+
+            # Detect harness failure (no output produced)
+            if [[ "$RALPH_INTERACTIVE" != true && ! -s "$tmpfile" ]]; then
+                echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: Harness produced no output for step '$step' (harness=$step_harness, model=${step_model:-default})" >&2
+                return 1
+            fi
 
             if [[ "$RALPH_INTERACTIVE" == true ]]; then
                 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Interactive session ended."
