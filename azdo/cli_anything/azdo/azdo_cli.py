@@ -204,10 +204,14 @@ def workitem_children(id):
 @click.option("--state", default=None, help="Set work item state")
 @click.option("--title", default=None, help="Set work item title")
 @click.option("--assigned-to", default=None, help="Set assignee")
-@click.option("--field", multiple=True, help="Set field as key=value (repeatable)")
+@click.option("--field", multiple=True, help="Set field as key=value (repeatable). Use Markdown for rich text fields.")
 @handle_error
 def workitem_update(id, state, title, assigned_to, field):
-    """Update a work item's fields."""
+    """Update a work item's fields.
+
+    Rich text fields (e.g. System.Description, AcceptanceCriteria) are
+    automatically set to Markdown format. Use Markdown syntax for formatting.
+    """
     fields = {}
     if state:
         fields["System.State"] = state
@@ -231,10 +235,14 @@ def workitem_update(id, state, title, assigned_to, field):
 @click.option("--title", required=True, help="Work item title")
 @click.option("--state", default=None, help="Initial state")
 @click.option("--parent", "parent_id", default=None, type=int, help="Parent work item ID")
-@click.option("--field", multiple=True, help="Set field as key=value (repeatable)")
+@click.option("--field", multiple=True, help="Set field as key=value (repeatable). Use Markdown for rich text fields.")
 @handle_error
 def workitem_create(work_item_type, title, state, parent_id, field):
-    """Create a new work item."""
+    """Create a new work item.
+
+    Rich text fields (e.g. System.Description, AcceptanceCriteria) are
+    automatically set to Markdown format. Use Markdown syntax for formatting.
+    """
     fields = {"System.Title": title}
     if state:
         fields["System.State"] = state
@@ -282,9 +290,10 @@ def comment_list(work_item_id):
 @click.argument("file", type=click.Path(exists=True, allow_dash=True))
 @handle_error
 def comment_add(work_item_id, file):
-    """Add a comment to a work item from a markdown file.
+    """Add a comment to a work item from a Markdown file.
 
-    FILE is a path to a markdown file, or '-' to read from stdin.
+    FILE is a path to a Markdown file, or '-' to read from stdin.
+    Content should be written in Markdown format.
     """
     if file == "-":
         text = click.get_text_stream("stdin").read()

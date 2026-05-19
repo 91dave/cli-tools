@@ -5,15 +5,171 @@ Azure DevOps work items. All functions return plain dicts suitable for
 JSON serialization or human-readable formatting.
 """
 
+import json
 import re
+import time
+from pathlib import Path
 from typing import Optional
 
-from cli_anything.azdo.utils.azdo_backend import api_get, api_post, api_patch, get_org, get_project
+from cli_anything.azdo.utils.azdo_backend import (
+    api_get, api_post, api_patch, get_org, get_project, get_config_dir,
+)
 from cli_anything.azdo.core.wiql import build_query, run_wiql
 
 
 # Maximum IDs per batch request (Azure DevOps limit is 200)
 BATCH_SIZE = 200
+
+# Cache TTL for HTML field definitions (7 days in seconds)
+_HTML_FIELDS_CACHE_TTL = 7 * 24 * 60 * 60
+
+# In-memory cache for the current session
+_html_fields_cache: dict[str, set[str]] = {}
+
+
+def _get_cache_path(project: str) -> Path:
+    """Get the path to the HTML fields cache file for a project."""
+    # Sanitise project name for use as a filename
+    safe_name = re.sub(r'[^\w\-]', '_', project).lower()
+    return get_config_dir() / f"{safe_name}-html-fields.json"
+
+
+def _fetch_html_fields_from_api(project: str) -> set[str]:
+    """Fetch the set of HTML (multiline rich-text) field reference names from the API.
+
+    Calls GET _apis/wit/fields and filters to fields with type 'html'.
+
+    Args:
+        project: The project name.
+
+    Returns:
+        Set of field reference names that are HTML/rich-text fields.
+    """
+    response = api_get('/wit/fields')
+    html_fields = {
+        f['referenceName']
+        for f in response.get('value', [])
+        if f.get('type') == 'html'
+    }
+    return html_fields
+
+
+def _load_html_fields_cache(project: str) -> set[str] | None:
+    """Load HTML fields from the disk cache if it exists and is not expired.
+
+    Args:
+        project: The project name.
+
+    Returns:
+        Set of field names, or None if cache is missing/expired.
+    """
+    cache_path = _get_cache_path(project)
+    if not cache_path.exists():
+        return None
+
+    try:
+        with open(cache_path, 'r') as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return None
+
+    fetched_at = data.get('fetched_at', 0)
+    if time.time() - fetched_at > _HTML_FIELDS_CACHE_TTL:
+        return None
+
+    return set(data.get('fields', []))
+
+
+def _save_html_fields_cache(project: str, fields: set[str]) -> None:
+    """Save HTML fields to the disk cache.
+
+    Args:
+        project: The project name.
+        fields: Set of HTML field reference names.
+    """
+    cache_path = _get_cache_path(project)
+    data = {
+        'fetched_at': time.time(),
+        'project': project,
+        'fields': sorted(fields),
+    }
+    try:
+        with open(cache_path, 'w') as f:
+            json.dump(data, f, indent=2)
+    except OSError:
+        pass  # Non-fatal; we'll just re-fetch next time
+
+
+def get_html_fields(project: str | None = None) -> set[str]:
+    """Get the set of HTML (multiline rich-text) fields for the project.
+
+    Uses an in-memory cache for the session, backed by a disk cache
+    with a 7-day TTL. Falls back to fetching from the API if the
+    cache is missing or expired.
+
+    Args:
+        project: The project name (defaults to configured project).
+
+    Returns:
+        Set of field reference names that are HTML/rich-text fields.
+    """
+    proj = project or get_project()
+
+    # Check in-memory cache first
+    if proj in _html_fields_cache:
+        return _html_fields_cache[proj]
+
+    # Check disk cache
+    fields = _load_html_fields_cache(proj)
+    if fields is not None:
+        _html_fields_cache[proj] = fields
+        return fields
+
+    # Fetch from API and populate both caches
+    fields = _fetch_html_fields_from_api(proj)
+    _html_fields_cache[proj] = fields
+    _save_html_fields_cache(proj, fields)
+    return fields
+
+
+def _is_multiline_field(field_name: str, project: str | None = None) -> bool:
+    """Determine if a field is a multiline/rich-text (HTML) field.
+
+    Checks against the cached set of HTML fields for the project,
+    fetching from the API if the cache is stale or missing.
+
+    Args:
+        field_name: The field reference name (e.g. 'System.Description').
+        project: The project name (defaults to configured project).
+
+    Returns:
+        True if the field is a rich-text/HTML field.
+    """
+    return field_name in get_html_fields(project)
+
+
+def _add_markdown_format_ops(patch_ops: list, fields: dict) -> list:
+    """Append /multilineFieldsFormat operations for rich-text fields.
+
+    For each field being set that is a known HTML/multiline field, adds an
+    additional JSON Patch operation to tell Azure DevOps to treat the
+    content as Markdown rather than HTML.
+
+    Args:
+        patch_ops: Existing list of patch operations.
+        fields: Dict of field names to values being set.
+
+    Returns:
+        The patch_ops list with format operations appended.
+    """
+    for field_name, value in fields.items():
+        if _is_multiline_field(field_name) and value:
+            patch_ops.append({
+                "op": "add",
+                "path": f"/multilineFieldsFormat/{field_name}",
+                "value": "Markdown",
+            })
+    return patch_ops
 
 
 def _flatten_workitem(raw: dict, extra_fields: list[str] | None = None) -> dict:
@@ -268,6 +424,7 @@ def update_workitem(work_item_id: int, fields: dict) -> dict:
         {"op": "add", "path": f"/fields/{field}", "value": value}
         for field, value in fields.items()
     ]
+    patch_ops = _add_markdown_format_ops(patch_ops, fields)
     raw = api_patch(
         f"/wit/workitems/{work_item_id}",
         data=patch_ops,
@@ -294,6 +451,7 @@ def create_workitem(
         {"op": "add", "path": f"/fields/{field}", "value": value}
         for field, value in fields.items()
     ]
+    patch_ops = _add_markdown_format_ops(patch_ops, fields)
 
     if parent_id is not None:
         org = get_org()

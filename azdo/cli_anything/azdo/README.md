@@ -57,6 +57,26 @@ az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --te
 | `comment` | `list`, `add` | Work item comments |
 | `query` | `run`, `mine` | WIQL query operations |
 
+## Markdown in Rich Text Fields
+
+Rich text fields (Description, Acceptance Criteria, Repro Steps, and custom HTML fields) are **automatically set to Markdown format** when created or updated via this CLI.
+
+Use standard Markdown syntax:
+
+```bash
+cli-anything-azdo workitem create --type Task --title "My task" \
+  --field "System.Description=# Overview
+
+- Item one
+- Item two
+
+**Bold** and *italic* supported."
+```
+
+The CLI discovers which fields are rich text by querying the Azure DevOps field definitions API. Results are cached per-project at `~/.cli-anything-azdo/{project}-html-fields.json` for 7 days.
+
+> **Note:** Once a field is set to Markdown via the API, it cannot be reverted to HTML. This matches the Azure DevOps UI behaviour.
+
 ## Running Tests
 
 ```bash

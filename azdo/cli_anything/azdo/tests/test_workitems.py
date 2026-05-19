@@ -1,6 +1,8 @@
 """Tests for workitems module — CRUD and batch operations."""
 
 import json
+import time
+from pathlib import Path
 from unittest.mock import patch, MagicMock, call
 
 import pytest
@@ -15,6 +17,15 @@ from cli_anything.azdo.core.workitems import (
     create_workitem,
     _flatten_workitem,
     _batch_get_workitems,
+    _is_multiline_field,
+    _add_markdown_format_ops,
+    get_html_fields,
+    _fetch_html_fields_from_api,
+    _load_html_fields_cache,
+    _save_html_fields_cache,
+    _get_cache_path,
+    _html_fields_cache,
+    _HTML_FIELDS_CACHE_TTL,
 )
 
 
@@ -287,6 +298,41 @@ class TestUpdateWorkitem:
         assert "/fields/System.State" in fields
         assert "/fields/System.Title" in fields
 
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    @patch("cli_anything.azdo.core.workitems.api_patch")
+    def test_update_description_adds_markdown_format_op(self, mock_patch, mock_html_fields):
+        mock_patch.return_value = SAMPLE_WORKITEM
+        mock_html_fields.return_value = {"System.Description"}
+        update_workitem(123, {"System.Description": "# Hello\n\nSome markdown"})
+        patch_body = mock_patch.call_args[1]["data"]
+        format_ops = [op for op in patch_body if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 1
+        assert format_ops[0] == {
+            "op": "add",
+            "path": "/multilineFieldsFormat/System.Description",
+            "value": "Markdown",
+        }
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    @patch("cli_anything.azdo.core.workitems.api_patch")
+    def test_update_non_multiline_field_no_format_op(self, mock_patch, mock_html_fields):
+        mock_patch.return_value = SAMPLE_WORKITEM
+        mock_html_fields.return_value = {"System.Description"}
+        update_workitem(123, {"System.State": "Active"})
+        patch_body = mock_patch.call_args[1]["data"]
+        format_ops = [op for op in patch_body if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 0
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    @patch("cli_anything.azdo.core.workitems.api_patch")
+    def test_update_empty_description_no_format_op(self, mock_patch, mock_html_fields):
+        mock_patch.return_value = SAMPLE_WORKITEM
+        mock_html_fields.return_value = {"System.Description"}
+        update_workitem(123, {"System.Description": ""})
+        patch_body = mock_patch.call_args[1]["data"]
+        format_ops = [op for op in patch_body if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 0
+
 
 # ── TestCreateWorkitem ───────────────────────────────────────────
 
@@ -305,6 +351,35 @@ class TestCreateWorkitem:
             op["path"] == "/fields/System.Title" and op["value"] == "New task"
             for op in patch_body
         )
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    @patch("cli_anything.azdo.core.workitems.api_post")
+    @patch("cli_anything.azdo.core.workitems.get_project")
+    def test_create_with_description_adds_markdown_format_op(self, mock_project, mock_post, mock_html_fields):
+        mock_project.return_value = "Technology"
+        mock_post.return_value = SAMPLE_WORKITEM
+        mock_html_fields.return_value = {"System.Description"}
+        create_workitem("Task", {
+            "System.Title": "New task",
+            "System.Description": "# Description\n\n- item 1",
+        })
+        patch_body = mock_post.call_args[1]["data"]
+        format_ops = [op for op in patch_body if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 1
+        assert format_ops[0]["path"] == "/multilineFieldsFormat/System.Description"
+        assert format_ops[0]["value"] == "Markdown"
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    @patch("cli_anything.azdo.core.workitems.api_post")
+    @patch("cli_anything.azdo.core.workitems.get_project")
+    def test_create_without_description_no_format_op(self, mock_project, mock_post, mock_html_fields):
+        mock_project.return_value = "Technology"
+        mock_post.return_value = SAMPLE_WORKITEM
+        mock_html_fields.return_value = {"System.Description"}
+        create_workitem("Task", {"System.Title": "New task"})
+        patch_body = mock_post.call_args[1]["data"]
+        format_ops = [op for op in patch_body if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 0
 
     @patch("cli_anything.azdo.core.workitems.get_org")
     @patch("cli_anything.azdo.core.workitems.api_post")
@@ -465,3 +540,187 @@ class TestGetWorkitemExtraFields:
         mock_get.return_value = SAMPLE_WORKITEM
         result = get_workitem(123, extra_fields=["Custom.DesignNotes"])
         assert result["Custom.DesignNotes"] == "Some design notes"
+
+
+# ── TestMarkdownFormatHelpers ────────────────────────────────────────────────
+
+class TestMarkdownFormatHelpers:
+    """Verify _is_multiline_field and _add_markdown_format_ops behaviour."""
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_is_multiline_field_true_when_in_cache(self, mock_html_fields):
+        mock_html_fields.return_value = {"System.Description", "Custom.Notes"}
+        assert _is_multiline_field("System.Description") is True
+        assert _is_multiline_field("Custom.Notes") is True
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_is_multiline_field_false_when_not_in_cache(self, mock_html_fields):
+        mock_html_fields.return_value = {"System.Description"}
+        assert _is_multiline_field("System.Title") is False
+        assert _is_multiline_field("System.State") is False
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_add_markdown_format_ops_adds_for_description(self, mock_html_fields):
+        mock_html_fields.return_value = {"System.Description"}
+        patch_ops = [{"op": "add", "path": "/fields/System.Description", "value": "# Hi"}]
+        fields = {"System.Description": "# Hi"}
+        result = _add_markdown_format_ops(patch_ops, fields)
+        format_ops = [op for op in result if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 1
+        assert format_ops[0]["value"] == "Markdown"
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_add_markdown_format_ops_skips_empty_value(self, mock_html_fields):
+        mock_html_fields.return_value = {"System.Description"}
+        patch_ops = [{"op": "add", "path": "/fields/System.Description", "value": ""}]
+        fields = {"System.Description": ""}
+        result = _add_markdown_format_ops(patch_ops, fields)
+        format_ops = [op for op in result if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 0
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_add_markdown_format_ops_skips_non_multiline(self, mock_html_fields):
+        mock_html_fields.return_value = {"System.Description"}
+        patch_ops = [{"op": "add", "path": "/fields/System.Title", "value": "Title"}]
+        fields = {"System.Title": "Title"}
+        result = _add_markdown_format_ops(patch_ops, fields)
+        format_ops = [op for op in result if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 0
+
+    @patch("cli_anything.azdo.core.workitems.get_html_fields")
+    def test_add_markdown_format_ops_multiple_multiline_fields(self, mock_html_fields):
+        mock_html_fields.return_value = {
+            "System.Description",
+            "Microsoft.VSTS.Common.AcceptanceCriteria",
+        }
+        fields = {
+            "System.Description": "# Desc",
+            "Microsoft.VSTS.Common.AcceptanceCriteria": "- AC1",
+            "System.Title": "Title",
+        }
+        patch_ops = [{"op": "add", "path": f"/fields/{f}", "value": v} for f, v in fields.items()]
+        result = _add_markdown_format_ops(patch_ops, fields)
+        format_ops = [op for op in result if "/multilineFieldsFormat/" in op["path"]]
+        assert len(format_ops) == 2
+        format_paths = {op["path"] for op in format_ops}
+        assert "/multilineFieldsFormat/System.Description" in format_paths
+        assert "/multilineFieldsFormat/Microsoft.VSTS.Common.AcceptanceCriteria" in format_paths
+
+
+# ── TestHtmlFieldsCache ──────────────────────────────────────────────────────
+
+class TestHtmlFieldsCache:
+    """Verify HTML fields cache loading, saving, and fetching."""
+
+    @patch("cli_anything.azdo.core.workitems.api_get")
+    def test_fetch_html_fields_from_api(self, mock_get):
+        mock_get.return_value = {
+            "value": [
+                {"referenceName": "System.Description", "type": "html"},
+                {"referenceName": "System.Title", "type": "string"},
+                {"referenceName": "Custom.Notes", "type": "html"},
+                {"referenceName": "System.State", "type": "string"},
+            ]
+        }
+        result = _fetch_html_fields_from_api("TestProject")
+        assert result == {"System.Description", "Custom.Notes"}
+        mock_get.assert_called_once_with('/wit/fields')
+
+    @patch("cli_anything.azdo.core.workitems.api_get")
+    def test_fetch_html_fields_empty_response(self, mock_get):
+        mock_get.return_value = {"value": []}
+        result = _fetch_html_fields_from_api("TestProject")
+        assert result == set()
+
+    def test_load_cache_returns_none_when_missing(self, tmp_path):
+        with patch("cli_anything.azdo.core.workitems._get_cache_path") as mock_path:
+            mock_path.return_value = tmp_path / "nonexistent.json"
+            result = _load_html_fields_cache("TestProject")
+            assert result is None
+
+    def test_load_cache_returns_none_when_expired(self, tmp_path):
+        import json as json_mod
+        cache_file = tmp_path / "test-html-fields.json"
+        cache_file.write_text(json_mod.dumps({
+            "fetched_at": time.time() - (_HTML_FIELDS_CACHE_TTL + 1),
+            "fields": ["System.Description"],
+        }))
+        with patch("cli_anything.azdo.core.workitems._get_cache_path") as mock_path:
+            mock_path.return_value = cache_file
+            result = _load_html_fields_cache("TestProject")
+            assert result is None
+
+    def test_load_cache_returns_fields_when_valid(self, tmp_path):
+        import json as json_mod
+        cache_file = tmp_path / "test-html-fields.json"
+        cache_file.write_text(json_mod.dumps({
+            "fetched_at": time.time(),
+            "fields": ["System.Description", "Custom.Notes"],
+        }))
+        with patch("cli_anything.azdo.core.workitems._get_cache_path") as mock_path:
+            mock_path.return_value = cache_file
+            result = _load_html_fields_cache("TestProject")
+            assert result == {"System.Description", "Custom.Notes"}
+
+    def test_save_and_load_roundtrip(self, tmp_path):
+        with patch("cli_anything.azdo.core.workitems.get_config_dir") as mock_dir:
+            mock_dir.return_value = tmp_path
+            fields = {"System.Description", "Custom.Approach"}
+            _save_html_fields_cache("Technology", fields)
+            result = _load_html_fields_cache("Technology")
+            assert result == fields
+
+    @patch("cli_anything.azdo.core.workitems._save_html_fields_cache")
+    @patch("cli_anything.azdo.core.workitems._fetch_html_fields_from_api")
+    @patch("cli_anything.azdo.core.workitems._load_html_fields_cache")
+    @patch("cli_anything.azdo.core.workitems.get_project")
+    def test_get_html_fields_uses_disk_cache(self, mock_project, mock_load, mock_fetch, mock_save):
+        import cli_anything.azdo.core.workitems as wi_mod
+        wi_mod._html_fields_cache.clear()
+
+        mock_project.return_value = "Technology"
+        mock_load.return_value = {"System.Description"}
+
+        result = get_html_fields("Technology")
+        assert result == {"System.Description"}
+        mock_fetch.assert_not_called()
+        mock_save.assert_not_called()
+
+    @patch("cli_anything.azdo.core.workitems._save_html_fields_cache")
+    @patch("cli_anything.azdo.core.workitems._fetch_html_fields_from_api")
+    @patch("cli_anything.azdo.core.workitems._load_html_fields_cache")
+    @patch("cli_anything.azdo.core.workitems.get_project")
+    def test_get_html_fields_fetches_when_cache_expired(self, mock_project, mock_load, mock_fetch, mock_save):
+        import cli_anything.azdo.core.workitems as wi_mod
+        wi_mod._html_fields_cache.clear()
+
+        mock_project.return_value = "Technology"
+        mock_load.return_value = None
+        mock_fetch.return_value = {"System.Description", "Custom.Notes"}
+
+        result = get_html_fields("Technology")
+        assert result == {"System.Description", "Custom.Notes"}
+        mock_fetch.assert_called_once_with("Technology")
+        mock_save.assert_called_once_with("Technology", {"System.Description", "Custom.Notes"})
+
+    @patch("cli_anything.azdo.core.workitems._load_html_fields_cache")
+    @patch("cli_anything.azdo.core.workitems.get_project")
+    def test_get_html_fields_uses_memory_cache(self, mock_project, mock_load):
+        import cli_anything.azdo.core.workitems as wi_mod
+        wi_mod._html_fields_cache["Technology"] = {"System.Description"}
+
+        mock_project.return_value = "Technology"
+
+        result = get_html_fields("Technology")
+        assert result == {"System.Description"}
+        mock_load.assert_not_called()
+
+        # Clean up
+        wi_mod._html_fields_cache.clear()
+
+    def test_get_cache_path_sanitises_project_name(self):
+        with patch("cli_anything.azdo.core.workitems.get_config_dir") as mock_dir:
+            mock_dir.return_value = Path("/tmp/test")
+            path = _get_cache_path("My Project/Name")
+            assert "my_project_name" in str(path)
+            assert path.suffix == ".json"

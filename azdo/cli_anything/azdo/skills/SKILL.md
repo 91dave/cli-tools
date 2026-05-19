@@ -90,8 +90,9 @@ cli-anything-azdo --json comment list 12345
 # Add a comment
 cli-anything-azdo comment add 12345 "Work completed"
 
-# Create a child task
-cli-anything-azdo --json workitem create --type Task --title "Implement feature" --parent 12345
+# Create a child task with a Markdown description
+cli-anything-azdo --json workitem create --type Task --title "Implement feature" --parent 12345 \
+  --field "System.Description=# Summary\n\n- Step one\n- Step two"
 
 # Update work item state
 cli-anything-azdo workitem update 12345 --state Done
@@ -100,12 +101,13 @@ cli-anything-azdo workitem update 12345 --state Done
 ## For AI Agents
 
 1. **Always use `--json` flag** for parseable output
-2. **Set defaults first** to avoid passing IDs on every call:
+2. **Use Markdown for rich text fields** — Description, Acceptance Criteria, Repro Steps, and all custom rich text fields are automatically formatted as Markdown. Write content in Markdown syntax (headings, lists, bold, code blocks, tables, etc.). Do **not** use HTML.
+3. **Set defaults first** to avoid passing IDs on every call:
    `auth set-defaults --org AMDigitalTech --project Technology --tenant your-tenant.onmicrosoft.com`
-3. **Check return codes** — 0 for success, non-zero for errors
-4. **Use env vars** for CI: `AZDO_ORG`, `AZDO_PROJECT`, `AZDO_TENANT`, `AZDO_PAT`
-5. **`query mine`** is the fastest way to get current user's active items
-6. **`workitem show <id>`** returns full details including parent/child relations
+4. **Check return codes** — 0 for success, non-zero for errors
+5. **Use env vars** for CI: `AZDO_ORG`, `AZDO_PROJECT`, `AZDO_TENANT`, `AZDO_PAT`
+6. **`query mine`** is the fastest way to get current user's active items
+7. **`workitem show <id>`** returns full details including parent/child relations
 
 ## Version
 
