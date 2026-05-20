@@ -22,6 +22,7 @@ from cli_anything.azdo.core import auth as auth_mod
 from cli_anything.azdo.core import workitems as workitems_mod
 from cli_anything.azdo.core import wiql as wiql_mod
 from cli_anything.azdo.core import comments as comments_mod
+from cli_anything.azdo.core import users as users_mod
 
 # Global state
 _json_output = False
@@ -203,11 +204,15 @@ def workitem_children(id):
 @click.argument("id", type=int)
 @click.option("--state", default=None, help="Set work item state")
 @click.option("--title", default=None, help="Set work item title")
-@click.option("--assigned-to", default=None, help="Set assignee")
+@click.option("--assigned-to", default=None, help="Set assignee (name, email, or @Me)")
 @click.option("--field", multiple=True, help="Set field as key=value (repeatable). Use Markdown for rich text fields.")
 @handle_error
 def workitem_update(id, state, title, assigned_to, field):
     """Update a work item's fields.
+
+    The --assigned-to option accepts an email address, display name, or @Me.
+    If a display name is given, it will be resolved to an email via the
+    Identity Picker API. If the name is ambiguous, suggestions are shown.
 
     Rich text fields (e.g. System.Description, AcceptanceCriteria) are
     automatically set to Markdown format. Use Markdown syntax for formatting.
@@ -218,7 +223,7 @@ def workitem_update(id, state, title, assigned_to, field):
     if title:
         fields["System.Title"] = title
     if assigned_to:
-        fields["System.AssignedTo"] = assigned_to
+        fields["System.AssignedTo"] = users_mod.resolve_user(assigned_to)
     for f in field:
         if "=" not in f:
             raise click.BadParameter(f"Field must be key=value, got: {f}")
@@ -253,6 +258,38 @@ def workitem_create(work_item_type, title, state, parent_id, field):
         fields[k] = v
     result = workitems_mod.create_workitem(work_item_type, fields, parent_id=parent_id)
     output(result, f"✓ Work item created: {result.get('id')}")
+
+
+# ══════════════════════════════════════════════════════════════════
+# USER COMMANDS
+# ══════════════════════════════════════════════════════════════════
+
+@cli.group()
+def user():
+    """User identity operations."""
+    pass
+
+
+@user.command("search")
+@click.argument("query")
+@handle_error
+def user_search(query):
+    """Search for users by name or email.
+
+    Uses the Azure DevOps Identity Picker API to find matching users.
+    Returns display names and email addresses.
+    """
+    results = users_mod.search_users(query)
+    if _json_output:
+        output(results)
+    else:
+        if not results:
+            click.echo("No users found.")
+        else:
+            click.echo(f"{len(results)} user(s) found:")
+            click.echo()
+            for u in results:
+                click.echo(f"  {u['display_name']} <{u['email']}>")
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -355,6 +392,7 @@ def repl():
     _repl_commands = {
         "auth":     "set-defaults|status",
         "workitem": "show|list|search|children|fields|update|create",
+        "user":     "search",
         "comment":  "list|add",
         "query":    "run|mine",
         "help":     "Show this help",

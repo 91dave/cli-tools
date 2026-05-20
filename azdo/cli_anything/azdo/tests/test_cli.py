@@ -18,7 +18,7 @@ class TestCliInvocation:
         """Top-level --help lists all command groups."""
         result = self.runner.invoke(cli, ["--help"])
         assert result.exit_code == 0
-        for group in ("auth", "workitem", "comment", "query"):
+        for group in ("auth", "workitem", "comment", "query", "user"):
             assert group in result.output
 
     @patch("cli_anything.azdo.core.auth.get_auth_status")
@@ -218,3 +218,72 @@ class TestCommentAddCli:
         mock_add.assert_called_once()
         args, _ = mock_add.call_args
         assert "from stdin" in args[1]
+
+
+class TestUserSearchCli:
+    """Test the user search CLI command."""
+
+    def setup_method(self):
+        self.runner = CliRunner()
+
+    @patch("cli_anything.azdo.core.users.search_users")
+    def test_user_search_json_output(self, mock_search):
+        mock_search.return_value = [
+            {"id": "abc-123", "display_name": "John Doe", "email": "john.doe@example.com"},
+        ]
+        result = self.runner.invoke(cli, ["--json", "user", "search", "John"])
+        assert result.exit_code == 0
+        data = json.loads(result.output)
+        assert len(data) == 1
+        assert data[0]["display_name"] == "John Doe"
+
+    @patch("cli_anything.azdo.core.users.search_users")
+    def test_user_search_human_output(self, mock_search):
+        mock_search.return_value = [
+            {"id": "abc-123", "display_name": "John Doe", "email": "john.doe@example.com"},
+            {"id": "def-456", "display_name": "John Smith", "email": "john.smith@example.com"},
+        ]
+        result = self.runner.invoke(cli, ["user", "search", "John"])
+        assert result.exit_code == 0
+        assert "John Doe" in result.output
+        assert "john.doe@example.com" in result.output
+        assert "2 user(s) found" in result.output
+
+    @patch("cli_anything.azdo.core.users.search_users")
+    def test_user_search_no_results(self, mock_search):
+        mock_search.return_value = []
+        result = self.runner.invoke(cli, ["user", "search", "Nobody"])
+        assert result.exit_code == 0
+        assert "No users found" in result.output
+
+
+class TestWorkitemUpdateWithResolve:
+    """Test that workitem update --assigned-to resolves names."""
+
+    def setup_method(self):
+        self.runner = CliRunner()
+
+    @patch("cli_anything.azdo.core.workitems.update_workitem")
+    @patch("cli_anything.azdo.core.users.resolve_user")
+    def test_assigned_to_resolves_name(self, mock_resolve, mock_update):
+        mock_resolve.return_value = "john.doe@example.com"
+        mock_update.return_value = {"id": 35497, "assigned_to": "John Doe"}
+        result = self.runner.invoke(cli, [
+            "workitem", "update", "35497", "--assigned-to", "John Doe",
+        ])
+        assert result.exit_code == 0
+        mock_resolve.assert_called_once_with("John Doe")
+        mock_update.assert_called_once_with(35497, {"System.AssignedTo": "john.doe@example.com"})
+
+    @patch("cli_anything.azdo.core.users.resolve_user")
+    def test_assigned_to_ambiguous_shows_error(self, mock_resolve):
+        mock_resolve.side_effect = RuntimeError(
+            "Multiple users found matching 'John'. Be more specific:\n"
+            "  - John Doe <john.doe@example.com>\n"
+            "  - John Smith <john.smith@example.com>"
+        )
+        result = self.runner.invoke(cli, [
+            "workitem", "update", "35497", "--assigned-to", "John",
+        ])
+        assert result.exit_code != 0
+        assert "Multiple users found" in result.output
