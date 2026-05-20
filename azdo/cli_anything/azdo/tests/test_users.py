@@ -171,9 +171,17 @@ class TestResolveUser:
         result = resolve_user("John Doe")
         assert result == "john.doe@example.com"
 
-    @patch("cli_anything.azdo.core.users.search_users")
-    def test_resolve_at_me_passes_through(self, mock_search):
-        """@Me is a special AzDO token — don't resolve it."""
+    @patch("cli_anything.azdo.core.users._get_current_user_email")
+    def test_resolve_at_me_resolves_to_current_user(self, mock_current):
+        """@Me resolves to the current authenticated user's email."""
+        mock_current.return_value = "dave@example.com"
         result = resolve_user("@Me")
-        mock_search.assert_not_called()
-        assert result == "@Me"
+        mock_current.assert_called_once()
+        assert result == "dave@example.com"
+
+    @patch("cli_anything.azdo.core.users._get_current_user_email")
+    def test_resolve_at_me_case_insensitive(self, mock_current):
+        """@me (lowercase) also resolves to the current user."""
+        mock_current.return_value = "dave@example.com"
+        result = resolve_user("@me")
+        assert result == "dave@example.com"

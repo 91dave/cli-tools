@@ -5,7 +5,7 @@ resolving display names to email addresses for assignment.
 Uses the Identity Picker API (same as the AzDO web UI typeahead).
 """
 
-from cli_anything.azdo.utils.azdo_backend import api_post
+from cli_anything.azdo.utils.azdo_backend import api_post, api_get
 
 
 def search_users(query: str) -> list[dict]:
@@ -49,6 +49,31 @@ def search_users(query: str) -> list[dict]:
     return results
 
 
+def _get_current_user_email() -> str:
+    """Get the email address of the currently authenticated user.
+
+    Uses the /connectionData endpoint to resolve the authenticated identity.
+
+    Returns:
+        Email address string.
+
+    Raises:
+        RuntimeError: If the current user cannot be resolved.
+    """
+    response = api_get(
+        "/connectionData",
+        use_project=False,
+        api_version="7.1-preview.1",
+    )
+    user = response.get("authenticatedUser", {})
+    props = user.get("properties", {})
+    account = props.get("Account", {})
+    email = account.get("$value")
+    if not email:
+        raise RuntimeError("Could not determine current user's email from connection data.")
+    return email
+
+
 def resolve_user(value: str) -> str:
     """Resolve a user input to an email address suitable for AssignedTo.
 
@@ -68,9 +93,13 @@ def resolve_user(value: str) -> str:
     Raises:
         RuntimeError: If no match or ambiguous matches.
     """
-    # Pass through special tokens and emails
-    if value.startswith("@") or "@" in value:
+    # Pass through emails directly
+    if "@" in value and not value.lower() == "@me":
         return value
+
+    # Resolve @Me to current user's email
+    if value.lower() == "@me":
+        return _get_current_user_email()
 
     matches = search_users(value)
 
