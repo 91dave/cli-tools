@@ -27,6 +27,7 @@ def search_users(query: str) -> list[dict]:
         "/IdentityPicker/Identities",
         data=body,
         use_project=False,
+        api_version="7.1-preview.1",
     )
 
     results = []
@@ -35,10 +36,14 @@ def search_users(query: str) -> list[dict]:
             # Filter to actual users (skip groups, service accounts etc.)
             if identity.get("entityType") != "User":
                 continue
+            email = (
+                identity.get("signInAddress")
+                or identity.get("mail")
+            )
             results.append({
                 "id": identity.get("entityId"),
                 "display_name": identity.get("displayName"),
-                "email": identity.get("signInAddress"),
+                "email": email,
             })
 
     return results
