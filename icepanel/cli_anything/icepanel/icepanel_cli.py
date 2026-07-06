@@ -7,19 +7,19 @@ objects, connections, diagrams, flows, versions, tags, domains, and teams.
 
 Usage:
     # Setup API key
-    cli-anything-icepanel auth setup --api-key "<keyId>:<keySecret>"
+    icepanel-cli auth setup --api-key "<keyId>:<keySecret>"
 
     # Set defaults so you don't repeat IDs every time
-    cli-anything-icepanel auth set-defaults --org-id <ID> --landscape-id <ID>
+    icepanel-cli auth set-defaults --org-id <ID> --landscape-id <ID>
 
     # List landscapes
-    cli-anything-icepanel org landscapes
+    icepanel-cli org landscapes
 
     # List model objects
-    cli-anything-icepanel object list
+    icepanel-cli object list
 
     # Interactive REPL
-    cli-anything-icepanel
+    icepanel-cli
 """
 
 import sys

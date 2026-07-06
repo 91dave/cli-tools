@@ -1,4 +1,4 @@
-"""End-to-end tests for cli-anything-icepanel.
+"""End-to-end tests for icepanel-cli.
 
 These tests make REAL API calls to IcePanel. They require:
 - ICEPANEL_API_KEY env var set with a valid key
@@ -155,7 +155,7 @@ class TestFlowsE2E:
 class TestCLISubprocess:
     """Test the installed CLI command via subprocess."""
 
-    CLI_BASE = _resolve_cli("cli-anything-icepanel")
+    CLI_BASE = _resolve_cli("icepanel-cli")
 
     def _run(self, args, check=True):
         return subprocess.run(

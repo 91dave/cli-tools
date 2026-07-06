@@ -3,13 +3,13 @@
 
 Usage:
     # Set defaults
-    cli-anything-azdo auth set-defaults --org AMDigitalTech --project Technology --tenant adammatthewdigital.onmicrosoft.com
+    azdo-cli auth set-defaults --org AMDigitalTech --project Technology --tenant adammatthewdigital.onmicrosoft.com
 
     # Check auth status
-    cli-anything-azdo auth status
+    azdo-cli auth status
 
     # Interactive REPL
-    cli-anything-azdo
+    azdo-cli
 """
 
 import sys

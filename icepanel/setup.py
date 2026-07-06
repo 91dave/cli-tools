@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""setup.py for cli-anything-icepanel
+"""setup.py for icepanel-cli
 
 Install with: pip install -e .
 """
@@ -7,7 +7,7 @@ Install with: pip install -e .
 from setuptools import setup, find_namespace_packages
 
 setup(
-    name="cli-anything-icepanel",
+    name="icepanel-cli",
     version="1.0.0",
     author="cli-anything contributors",
     description="CLI harness for IcePanel — architecture visualization via IcePanel REST API. Requires: IcePanel account + API key",
@@ -41,7 +41,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "cli-anything-icepanel=cli_anything.icepanel.icepanel_cli:main",
+            "icepanel-cli=cli_anything.icepanel.icepanel_cli:main",
         ],
     },
     package_data={

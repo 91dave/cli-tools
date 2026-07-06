@@ -1,4 +1,4 @@
-"""Integration tests for cli-anything-azdo.
+"""Integration tests for azdo-cli.
 
 These tests hit the real Azure DevOps API and require:
   - A valid `az` session against adammatthewdigital.onmicrosoft.com

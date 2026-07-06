@@ -88,7 +88,7 @@ def get_org() -> str:
     if val:
         return val
     raise RuntimeError(
-        "Organization not configured. Run: cli-anything-azdo auth set-defaults --org <ORG>"
+        "Organization not configured. Run: azdo-cli auth set-defaults --org <ORG>"
     )
 
 
@@ -101,7 +101,7 @@ def get_project() -> str:
     if val:
         return val
     raise RuntimeError(
-        "Project not configured. Run: cli-anything-azdo auth set-defaults --project <PROJECT>"
+        "Project not configured. Run: azdo-cli auth set-defaults --project <PROJECT>"
     )
 
 
@@ -114,7 +114,7 @@ def get_tenant() -> str:
     if val:
         return val
     raise RuntimeError(
-        "Tenant not configured. Run: cli-anything-azdo auth set-defaults --tenant <TENANT>"
+        "Tenant not configured. Run: azdo-cli auth set-defaults --tenant <TENANT>"
     )
 
 

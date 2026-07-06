@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""setup.py for cli-anything-azdo
+"""setup.py for azdo-cli
 
 Install with: pip install -e ".[dev]"
 """
@@ -7,7 +7,7 @@ Install with: pip install -e ".[dev]"
 from setuptools import setup, find_namespace_packages
 
 setup(
-    name="cli-anything-azdo",
+    name="azdo-cli",
     version="1.0.0",
     author="cli-anything contributors",
     description="CLI harness for Azure DevOps — work items, queries, and comments via Azure DevOps REST API.",
@@ -41,7 +41,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "cli-anything-azdo=cli_anything.azdo.azdo_cli:main",
+            "azdo-cli=cli_anything.azdo.azdo_cli:main",
         ],
     },
     package_data={

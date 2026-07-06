@@ -313,7 +313,7 @@ class TestCLISubprocessWrites:
 
     def _resolve_cli(self):
         import shutil
-        path = shutil.which("cli-anything-icepanel")
+        path = shutil.which("icepanel-cli")
         if path:
             return [path]
         return [sys.executable, "-m", "cli_anything.icepanel.icepanel_cli"]

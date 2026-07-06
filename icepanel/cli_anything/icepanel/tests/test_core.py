@@ -1,4 +1,4 @@
-"""Unit tests for cli-anything-icepanel — synthetic data, no network calls.
+"""Unit tests for icepanel-cli — synthetic data, no network calls.
 
 Tests core module logic: formatting, validation, body construction,
 config management, and default resolution.
