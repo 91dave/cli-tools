@@ -1,4 +1,4 @@
-# Test Plan — cli-anything-icepanel
+# Test Plan — icepanel-cli
 
 ## Test Inventory
 

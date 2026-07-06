@@ -7,8 +7,8 @@ CLI tools for internal platforms and third-party services, built with the
 
 | Tool | Install | Description |
 |------|---------|-------------|
-| `cli-anything-icepanel` | `pip install "cli-anything-icepanel @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"` | IcePanel architecture visualization |
-| `cli-anything-azdo` | `pip install "cli-anything-azdo @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"` | Azure DevOps work items, queries, and comments |
+| `icepanel-cli` | `pip install "icepanel-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"` | IcePanel architecture visualization |
+| `azdo-cli` | `pip install "azdo-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"` | Azure DevOps work items, queries, and comments |
 | `ralph` | `ln -sf /path/to/cli-tools/ralph/ralph.sh ~/.local/bin/ralph` | Autonomous coding agent loop runner |
 
 ## Quick Start
@@ -16,7 +16,7 @@ CLI tools for internal platforms and third-party services, built with the
 Install any Python CLI directly from this repo:
 
 ```bash
-pip install "cli-anything-icepanel @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
+pip install "icepanel-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
 ```
 
 Or for development:
@@ -53,22 +53,22 @@ See [ralph/README.md](ralph/README.md) for full documentation.
 
 ```bash
 # Install
-pip install "cli-anything-icepanel @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
+pip install "icepanel-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
 
 # Set up authentication
-cli-anything-icepanel auth login
+icepanel-cli auth login
 
 # List your organizations
-cli-anything-icepanel org list
+icepanel-cli org list
 
 # Explore model objects
-cli-anything-icepanel object list
+icepanel-cli object list
 ```
 
 **Upgrading:**
 
 ```bash
-pip install --upgrade --force-reinstall "cli-anything-icepanel @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
+pip install --upgrade --force-reinstall "icepanel-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=icepanel"
 ```
 
 ### Azure DevOps
@@ -77,38 +77,38 @@ pip install --upgrade --force-reinstall "cli-anything-icepanel @ git+https://git
 
 ```bash
 # Install
-pip install "cli-anything-azdo @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
+pip install "azdo-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
 
 # Configure defaults
-cli-anything-azdo auth set-defaults --org <ORG> --project <PROJECT> --tenant <TENANT>
+azdo-cli auth set-defaults --org <ORG> --project <PROJECT> --tenant <TENANT>
 
 # Check authentication
-cli-anything-azdo auth status
+azdo-cli auth status
 
 # Show a work item
-cli-anything-azdo workitem show 12345
+azdo-cli workitem show 12345
 
 # List child work items
-cli-anything-azdo workitem children 12345
+azdo-cli workitem children 12345
 
 # Inspect all fields (including custom fields)
-cli-anything-azdo workitem fields 12345
+azdo-cli workitem fields 12345
 
 # Search by title
-cli-anything-azdo workitem search "search text"
+azdo-cli workitem search "search text"
 
 # List and add comments
-cli-anything-azdo comment list 12345
-cli-anything-azdo comment add 12345 "A comment"
+azdo-cli comment list 12345
+azdo-cli comment add 12345 "A comment"
 
 # Interactive REPL
-cli-anything-azdo
+azdo-cli
 ```
 
 **Upgrading:**
 
 ```bash
-pip install --upgrade --force-reinstall "cli-anything-azdo @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
+pip install --upgrade --force-reinstall "azdo-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
 ```
 
 ## Adding a New Tool

@@ -1,4 +1,4 @@
-# cli-anything-azdo
+# azdo-cli
 
 Azure DevOps CLI — Work items, queries, and comments from the command line.
 
@@ -65,7 +65,7 @@ pip install -e ".[dev]"
 ### Direct install
 
 ```bash
-pip install "cli-anything-azdo @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
+pip install "azdo-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=azdo"
 ```
 
 ---
@@ -75,7 +75,7 @@ pip install "cli-anything-azdo @ git+https://github.com/91dave/cli-tools.git#sub
 Set default org, project, and tenant so you don't need to specify them on every call:
 
 ```bash
-cli-anything-azdo auth set-defaults \
+azdo-cli auth set-defaults \
   --org AMDigitalTech \
   --project Technology \
   --tenant your-tenant.onmicrosoft.com
@@ -91,54 +91,54 @@ Config is stored at `~/.cli-anything-azdo/config.json` with `0600` permissions.
 
 ```bash
 # Check connection status
-cli-anything-azdo auth status
+azdo-cli auth status
 
 # Set defaults
-cli-anything-azdo auth set-defaults --org AMDigitalTech --project Technology --tenant your-tenant.onmicrosoft.com
+azdo-cli auth set-defaults --org AMDigitalTech --project Technology --tenant your-tenant.onmicrosoft.com
 ```
 
 ### Work Items
 
 ```bash
 # Show a single work item
-cli-anything-azdo workitem show 12345
+azdo-cli workitem show 12345
 
 # List with filters
-cli-anything-azdo workitem list --state Active --assigned-to @Me
-cli-anything-azdo workitem list --type Bug --top 10
+azdo-cli workitem list --state Active --assigned-to @Me
+azdo-cli workitem list --type Bug --top 10
 
 # Search by title
-cli-anything-azdo workitem search "login issue"
+azdo-cli workitem search "login issue"
 
 # Show child items
-cli-anything-azdo workitem children 12345
+azdo-cli workitem children 12345
 
 # Update fields
-cli-anything-azdo workitem update 12345 --state Done
-cli-anything-azdo workitem update 12345 --field "System.Description=Updated description"
+azdo-cli workitem update 12345 --state Done
+azdo-cli workitem update 12345 --field "System.Description=Updated description"
 
 # Create a new work item
-cli-anything-azdo workitem create --type Task --title "New task" --parent 12345
+azdo-cli workitem create --type Task --title "New task" --parent 12345
 ```
 
 ### Comments
 
 ```bash
 # List comments
-cli-anything-azdo comment list 12345
+azdo-cli comment list 12345
 
 # Add a comment
-cli-anything-azdo comment add 12345 "This is done"
+azdo-cli comment add 12345 "This is done"
 ```
 
 ### Queries (WIQL)
 
 ```bash
 # Get my active items
-cli-anything-azdo query mine
+azdo-cli query mine
 
 # Run raw WIQL
-cli-anything-azdo query run "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.State] = 'Active'"
+azdo-cli query run "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.State] = 'Active'"
 ```
 
 ### JSON Output
@@ -146,8 +146,8 @@ cli-anything-azdo query run "SELECT [System.Id], [System.Title] FROM WorkItems W
 Add `--json` before any subcommand for structured JSON output:
 
 ```bash
-cli-anything-azdo --json workitem show 12345
-cli-anything-azdo --json query mine
+azdo-cli --json workitem show 12345
+azdo-cli --json query mine
 ```
 
 ### Interactive REPL
@@ -155,7 +155,7 @@ cli-anything-azdo --json query mine
 Run without a subcommand to enter the interactive REPL:
 
 ```bash
-cli-anything-azdo
+azdo-cli
 ```
 
 The REPL checks authentication on startup, provides command history, and supports all commands.

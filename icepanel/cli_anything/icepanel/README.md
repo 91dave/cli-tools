@@ -1,4 +1,4 @@
-# cli-anything-icepanel
+# icepanel-cli
 
 CLI harness for **IcePanel** — manage architecture landscapes, model objects,
 connections, diagrams, flows, versions, tags, domains, and teams from the
@@ -19,33 +19,33 @@ pip install -e .
 
 Verify:
 ```bash
-which cli-anything-icepanel
-cli-anything-icepanel --help
+which icepanel-cli
+icepanel-cli --help
 ```
 
 ## Quick Start
 
 ```bash
 # 1. Configure your API key
-cli-anything-icepanel auth setup --api-key "YOUR_KEY_ID:YOUR_KEY_SECRET"
+icepanel-cli auth setup --api-key "YOUR_KEY_ID:YOUR_KEY_SECRET"
 
 # 2. Set defaults to avoid repeating IDs
-cli-anything-icepanel auth set-defaults --org-id <ORG_ID> --landscape-id <LANDSCAPE_ID>
+icepanel-cli auth set-defaults --org-id <ORG_ID> --landscape-id <LANDSCAPE_ID>
 
 # 3. Explore your architecture
-cli-anything-icepanel org list
-cli-anything-icepanel org landscapes
-cli-anything-icepanel object list
-cli-anything-icepanel connection list
-cli-anything-icepanel flow list
-cli-anything-icepanel diagram list
+icepanel-cli org list
+icepanel-cli org landscapes
+icepanel-cli object list
+icepanel-cli connection list
+icepanel-cli flow list
+icepanel-cli diagram list
 
 # 4. JSON output for agent consumption
-cli-anything-icepanel --json object list
-cli-anything-icepanel --json flow export-mermaid <FLOW_ID>
+icepanel-cli --json object list
+icepanel-cli --json flow export-mermaid <FLOW_ID>
 
 # 5. Interactive REPL
-cli-anything-icepanel
+icepanel-cli
 ```
 
 ## Environment Variables

@@ -1,11 +1,11 @@
 ---
 name: >-
-  cli-anything-icepanel
+  icepanel-cli
 description: >-
   Command-line interface for IcePanel — manage architecture landscapes, model objects, connections, diagrams, flows, versions, tags, domains, and teams via the IcePanel REST API.
 ---
 
-# cli-anything-icepanel
+# icepanel-cli
 
 CLI harness for **IcePanel** — architecture visualization and C4 modelling from the command line.
 
@@ -23,15 +23,15 @@ pip install -e .   # from icepanel/agent-harness/
 
 ```bash
 # Setup
-cli-anything-icepanel auth setup --api-key "keyId:keySecret"
-cli-anything-icepanel auth set-defaults --org-id <ID> --landscape-id <ID>
+icepanel-cli auth setup --api-key "keyId:keySecret"
+icepanel-cli auth set-defaults --org-id <ID> --landscape-id <ID>
 
 # JSON output for agents
-cli-anything-icepanel --json object list
-cli-anything-icepanel --json flow export-mermaid <flowId>
+icepanel-cli --json object list
+icepanel-cli --json flow export-mermaid <flowId>
 
 # Interactive REPL
-cli-anything-icepanel
+icepanel-cli
 ```
 
 ## Command Groups

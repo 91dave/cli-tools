@@ -1,11 +1,11 @@
 ---
 name: >-
-  cli-anything-azdo
+  azdo-cli
 description: >-
   Command-line interface for Azure DevOps — manage work items, run WIQL queries, and manage comments via the Azure DevOps REST API.
 ---
 
-# cli-anything-azdo
+# azdo-cli
 
 CLI harness for **Azure DevOps** — work items, queries, and comments from the command line.
 
@@ -23,17 +23,17 @@ pip install -e .   # from azdo/
 
 ```bash
 # Setup
-cli-anything-azdo auth set-defaults --org AMDigitalTech --project Technology --tenant your-tenant.onmicrosoft.com
+azdo-cli auth set-defaults --org AMDigitalTech --project Technology --tenant your-tenant.onmicrosoft.com
 
 # Check auth
-cli-anything-azdo auth status
+azdo-cli auth status
 
 # JSON output for agents
-cli-anything-azdo --json workitem show 12345
-cli-anything-azdo --json query mine
+azdo-cli --json workitem show 12345
+azdo-cli --json query mine
 
 # Interactive REPL
-cli-anything-azdo
+azdo-cli
 ```
 
 ## Command Groups
@@ -70,32 +70,32 @@ cli-anything-azdo
 
 ```bash
 # Get a specific work item as JSON
-cli-anything-azdo --json workitem show 12345
+azdo-cli --json workitem show 12345
 
 # List active bugs assigned to me
-cli-anything-azdo --json workitem list --state Active --type Bug --assigned-to @Me
+azdo-cli --json workitem list --state Active --type Bug --assigned-to @Me
 
 # Search for items by title
-cli-anything-azdo --json workitem search "login"
+azdo-cli --json workitem search "login"
 
 # Get my active work items
-cli-anything-azdo --json query mine
+azdo-cli --json query mine
 
 # Run a custom WIQL query
-cli-anything-azdo --json query run "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.State] = 'Active' AND [System.WorkItemType] = 'Bug'"
+azdo-cli --json query run "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.State] = 'Active' AND [System.WorkItemType] = 'Bug'"
 
 # List comments on a work item
-cli-anything-azdo --json comment list 12345
+azdo-cli --json comment list 12345
 
 # Add a comment
-cli-anything-azdo comment add 12345 "Work completed"
+azdo-cli comment add 12345 "Work completed"
 
 # Create a child task with a Markdown description
-cli-anything-azdo --json workitem create --type Task --title "Implement feature" --parent 12345 \
+azdo-cli --json workitem create --type Task --title "Implement feature" --parent 12345 \
   --field "System.Description=# Summary\n\n- Step one\n- Step two"
 
 # Update work item state
-cli-anything-azdo workitem update 12345 --state Done
+azdo-cli workitem update 12345 --state Done
 ```
 
 ## For AI Agents

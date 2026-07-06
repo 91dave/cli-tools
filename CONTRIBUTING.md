@@ -33,13 +33,13 @@ Each CLI lives in its own top-level directory with a self-contained `setup.py`.
 
 ### 2. Create `setup.py`
 
-Use `name="cli-anything-<tool>"` and `find_namespace_packages(include=["cli_anything.*"])`.
+Use `name="<tool>-cli"` and `find_namespace_packages(include=["cli_anything.*"])`.
 
 ```python
 from setuptools import setup, find_namespace_packages
 
 setup(
-    name="cli-anything-<tool>",
+    name="<tool>-cli",
     version="1.0.0",
     packages=find_namespace_packages(include=["cli_anything.*"]),
     python_requires=">=3.10",
@@ -53,7 +53,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "cli-anything-<tool>=cli_anything.<tool>.<tool>_cli:main",
+            "<tool>-cli=cli_anything.<tool>.<tool>_cli:main",
         ],
     },
     zip_safe=False,
@@ -71,7 +71,7 @@ setup(
 Add your CLI to the table in `README.md`:
 
 ```markdown
-| `cli-anything-<tool>` | `pip install "cli-anything-<tool> @ git+https://github.com/91dave/cli-tools.git#subdirectory=<tool>"` | Description |
+| `<tool>-cli` | `pip install "<tool>-cli @ git+https://github.com/91dave/cli-tools.git#subdirectory=<tool>"` | Description |
 ```
 
 ### 5. Test
@@ -80,7 +80,7 @@ Add your CLI to the table in `README.md`:
 cd <tool>
 pip install -e ".[dev]"
 pytest
-cli-anything-<tool> --help
+<tool>-cli --help
 ```
 
 ### 6. Windows compatibility

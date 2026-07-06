@@ -6,8 +6,8 @@ You are working on work item {{workitem}}.
 
 ## Tools
 
-Use the `cli-anything-azdo` CLI tool to interact with Azure DevOps.
-Run `cli-anything-azdo --help` and `cli-anything-azdo [subcommand] --help` to learn usage.
+Use the `azdo-cli` CLI tool to interact with Azure DevOps.
+Run `azdo-cli --help` and `azdo-cli [subcommand] --help` to learn usage.
 
 If after retrying you still cannot access Azure DevOps (authentication failure, server unavailable, or the item does not exist), output `<status>ERROR: Cannot access Azure DevOps</status>` and exit immediately.
 
@@ -32,7 +32,7 @@ The child work items of {{workitem}} are your tasks. Review their titles, descri
 To create a new task, create a child work item under {{workitem}} using the CLI:
 
 ```bash
-cli-anything-azdo workitem create --parent {{workitem}} --title "<title>" --type Task
+azdo-cli workitem create --parent {{workitem}} --title "<title>" --type Task
 ```
 
 - Set the title to a clear, actionable description.

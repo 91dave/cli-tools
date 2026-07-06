@@ -1,4 +1,4 @@
-# cli-anything-azdo
+# azdo-cli
 
 Azure DevOps work item CLI — part of the cli-anything toolkit.
 
@@ -18,16 +18,16 @@ pip install -e ".[dev]"
 
 ```bash
 # Configure defaults
-cli-anything-azdo auth set-defaults \
+azdo-cli auth set-defaults \
   --org AMDigitalTech \
   --project Technology \
   --tenant your-tenant.onmicrosoft.com
 
 # Check auth status
-cli-anything-azdo auth status
+azdo-cli auth status
 
 # JSON output for agents
-cli-anything-azdo --json auth status
+azdo-cli --json auth status
 ```
 
 ## Authentication
@@ -64,7 +64,7 @@ Rich text fields (Description, Acceptance Criteria, Repro Steps, and custom HTML
 Use standard Markdown syntax:
 
 ```bash
-cli-anything-azdo workitem create --type Task --title "My task" \
+azdo-cli workitem create --type Task --title "My task" \
   --field "System.Description=# Overview
 
 - Item one
