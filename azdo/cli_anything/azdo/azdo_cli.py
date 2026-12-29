@@ -23,6 +23,7 @@ from cli_anything.azdo.core import workitems as workitems_mod
 from cli_anything.azdo.core import wiql as wiql_mod
 from cli_anything.azdo.core import comments as comments_mod
 from cli_anything.azdo.core import users as users_mod
+from cli_anything.azdo.core import attachments as attachments_mod
 
 # Global state
 _json_output = False
@@ -344,6 +345,51 @@ def comment_add(work_item_id, file):
         click.echo(f"✓ Comment {result['id']} added by {result['author']}")
 
 
+@cli.group()
+def attachment():
+    """Work item attachment operations."""
+    pass
+
+
+@attachment.command("list")
+@click.argument("work_item_id", type=int)
+@handle_error
+def attachment_list(work_item_id):
+    """List attached files and inline images on a work item."""
+    results = attachments_mod.list_attachments(work_item_id)
+    output(results, f"{len(results)} attachment(s) found")
+
+
+@attachment.command("download")
+@click.argument("work_item_id", type=int)
+@click.option("--output-dir", "-o", default=None, type=click.Path(file_okay=False),
+              help="Target directory, created if missing (default: ./attachments-<id>)")
+@click.option("--name", "names", multiple=True, help="Only download files with this name (repeatable)")
+@click.option("--overwrite", is_flag=True, help="Replace files that already exist")
+@handle_error
+def attachment_download(work_item_id, output_dir, names, overwrite):
+    """Download attached files and inline images from a work item.
+
+    Includes images embedded in fields and comments. Files that share a name
+    have their attachment ID added to the filename.
+    """
+    results = attachments_mod.download_attachments(
+        work_item_id, output_dir or f"attachments-{work_item_id}", names=names, overwrite=overwrite,
+    )
+    failed = [r for r in results if "error" in r]
+    if _json_output:
+        output(results)
+    else:
+        click.echo(f"{len(results) - len(failed)} of {len(results)} attachment(s) downloaded")
+        for r in results:
+            if "error" in r:
+                click.echo(f"  ✗ {r['name'] or r['id']}: {r['error']}", err=True)
+            else:
+                click.echo(f"  ✓ {r['path']}")
+    if failed:
+        sys.exit(1)
+
+
 # ══════════════════════════════════════════════════════════════════
 # QUERY COMMANDS
 # ══════════════════════════════════════════════════════════════════
@@ -394,6 +440,7 @@ def repl():
         "workitem": "show|list|search|children|fields|update|create",
         "user":     "search",
         "comment":  "list|add",
+        "attachment": "list|download",
         "query":    "run|mine",
         "help":     "Show this help",
         "quit":     "Exit REPL",

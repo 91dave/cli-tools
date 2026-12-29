@@ -115,3 +115,16 @@ class TestIntegrationWiql:
         assert isinstance(items, list)
         ids = [wi["id"] for wi in items]
         assert 12345 in ids
+
+
+class TestIntegrationAttachments:
+    def test_download_attached_and_inline_files(self, tmp_path):
+        from cli_anything.azdo.core.attachments import download_attachments
+
+        results = download_attachments(42301, tmp_path)
+
+        assert not [r for r in results if "error" in r]
+        assert {"attachment", "System.Description"} <= {r["source"] for r in results}
+        for result in results:
+            size = (tmp_path / result["path"]).stat().st_size
+            assert size == result["size"] if result["size"] else size > 0

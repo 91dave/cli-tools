@@ -174,6 +174,18 @@ def get_auth_header() -> dict:
 
 # ── API request helpers ──────────────────────────────────────────
 
+def _api_error(method: str, endpoint: str, resp: requests.Response) -> RuntimeError:
+    try:
+        body = resp.content.decode("utf-8-sig")
+        err = json.loads(body)
+        msg = err.get("message", body)
+    except Exception:
+        msg = resp.content.decode("utf-8-sig", errors="replace")
+    return RuntimeError(
+        f"Azure DevOps API {method} {endpoint} → {resp.status_code}: {msg}"
+    )
+
+
 def api_request(
     method: str,
     endpoint: str,
@@ -230,16 +242,7 @@ def api_request(
     )
 
     if not resp.ok:
-        # Try to extract error message from response
-        try:
-            body = resp.content.decode("utf-8-sig")
-            err = json.loads(body)
-            msg = err.get("message", body)
-        except Exception:
-            msg = resp.content.decode("utf-8-sig", errors="replace")
-        raise RuntimeError(
-            f"Azure DevOps API {method} {endpoint} → {resp.status_code}: {msg}"
-        )
+        raise _api_error(method, endpoint, resp)
 
     if resp.status_code == 204:
         return {"status": "success", "status_code": 204}
@@ -252,6 +255,30 @@ def api_request(
 def api_get(endpoint: str, params: Optional[dict] = None, **kwargs) -> Any:
     """Shorthand for GET request."""
     return api_request("GET", endpoint, params=params, **kwargs)
+
+
+def api_download(endpoint: str, destination: Path, auth_header: dict) -> None:
+    """Stream an org-level binary endpoint to a file, replacing it only on success."""
+    partial = destination.with_name(destination.name + ".part")
+    with requests.request(
+        "GET",
+        f"https://dev.azure.com/{get_org()}/_apis{endpoint}",
+        headers={**auth_header, "Accept": "application/octet-stream"},
+        params={"api-version": API_VERSION},
+        stream=True,
+        # Expired auth redirects to an HTML sign-in page, which must not be saved as the file
+        allow_redirects=False,
+        timeout=60,
+    ) as resp:
+        if resp.status_code != 200:
+            raise _api_error("GET", endpoint, resp)
+        try:
+            with open(partial, "wb") as f:
+                for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                    f.write(chunk)
+            partial.replace(destination)
+        finally:
+            partial.unlink(missing_ok=True)
 
 
 def api_post(endpoint: str, data: Optional[dict | list] = None, **kwargs) -> Any:
