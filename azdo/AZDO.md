@@ -131,6 +131,21 @@ azdo-cli comment list 12345
 azdo-cli comment add 12345 "This is done"
 ```
 
+### Attachments
+
+```bash
+# List attachments, including images embedded in fields and comments
+azdo-cli attachment list 12345
+
+# Download them all to ./attachments-12345
+azdo-cli attachment download 12345
+
+# Download one file to a chosen directory
+azdo-cli attachment download 12345 --name error.log -o ./logs
+```
+
+Existing files are never replaced unless `--overwrite` is given.
+
 ### Queries (WIQL)
 
 ```bash

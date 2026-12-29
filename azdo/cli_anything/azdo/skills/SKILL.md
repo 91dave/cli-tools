@@ -60,6 +60,12 @@ azdo-cli
 | `list <id>` | List comments on a work item |
 | `add <id> <text>` | Add a comment to a work item |
 
+### Attachment
+| Command | Description |
+|---------|-------------|
+| `list <id>` | List attached files and images embedded in fields and comments |
+| `download <id>` | Download them (`--output-dir`, `--name`, `--overwrite`); default directory `./attachments-<id>` |
+
 ### Query
 | Command | Description |
 |---------|-------------|
@@ -89,6 +95,9 @@ azdo-cli --json comment list 12345
 
 # Add a comment
 azdo-cli comment add 12345 "Work completed"
+
+# Download all attachments (JSON output gives each file's path)
+azdo-cli --json attachment download 12345 -o /tmp/12345
 
 # Create a child task with a Markdown description
 azdo-cli --json workitem create --type Task --title "Implement feature" --parent 12345 \

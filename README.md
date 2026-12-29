@@ -101,6 +101,9 @@ azdo-cli workitem search "search text"
 azdo-cli comment list 12345
 azdo-cli comment add 12345 "A comment"
 
+# Download attachments and inline images
+azdo-cli attachment download 12345
+
 # Interactive REPL
 azdo-cli
 ```

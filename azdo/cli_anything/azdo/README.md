@@ -55,6 +55,7 @@ az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --te
 | `auth` | `status`, `set-defaults` | Authentication and configuration |
 | `workitem` | `show`, `list`, `search`, `children`, `update`, `create` | Work item operations |
 | `comment` | `list`, `add` | Work item comments |
+| `attachment` | `list`, `download` | Attached files and inline images |
 | `query` | `run`, `mine` | WIQL query operations |
 
 ## Markdown in Rich Text Fields
